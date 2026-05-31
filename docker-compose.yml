@@ -1,0 +1,64 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: redmine-rug-db
+    environment:
+      POSTGRES_DB: redmine
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: redminepassword
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redmine -d redmine"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redmine:
+    build:
+      context: .
+      dockerfile: Dockerfile.redmine
+    container_name: redmine-rug-web
+    ports:
+      - "3000:3000"
+    environment:
+      REDMINE_DB_POSTGRES: db
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: redminepassword
+      REDMINE_DB_DATABASE: redmine
+    volumes:
+      - redmine-files:/usr/src/redmine/files
+    depends_on:
+      db:
+        condition: service_healthy
+
+  rag-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: redmine-rug-rag
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://redmine:redminepassword@db:5432/redmine
+      - REDMINE_URL=http://redmine:3000
+      - REDMINE_API_KEY=b25b96bab9d982b5a04e2c3ad0c3f48f5f7ac207
+      - LLM_PROVIDER=gemini # openai, azure, gemini, mock から選択
+      - OPENAI_API_KEY=your_openai_api_key_here
+      - AZURE_OPENAI_API_KEY=your_azure_api_key_here
+      - AZURE_OPENAI_ENDPOINT=your_azure_endpoint_here
+      - GEMINI_API_KEY=$GEMINI_KEY
+    depends_on:
+      db:
+        condition: service_healthy
+      redmine:
+        condition: service_started
+
+volumes:
+  db-data:
+  redmine-files:

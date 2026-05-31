@@ -1,0 +1,15 @@
+FROM redmine:5.1
+
+# 依存パッケージとビルドツール（コンパイラ）をインストールしたまま維持
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Webhookプラグインをイメージ内にコピー
+COPY ./plugins/redmine_webhook /usr/src/redmine/plugins/redmine_webhook
+
+# 依存Gemを定義するGemfile.localを作成
+RUN echo "gem 'faraday'" > /usr/src/redmine/Gemfile.local
+
+# 起動時ユーザー(redmine)が参照できるようパーミッションを厳密に755に統一し、bundle installを実行
+RUN chmod -R 755 /usr/local/bundle && bundle install
