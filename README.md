@@ -29,7 +29,7 @@ docker compose ps
 
 ```bash
 # テストプロジェクトと過去ナレッジ（チケット3件）の投入
-docker exec redmine-rug-rag python -m app.seed_data
+docker exec redmine python -m app.seed_data
 ```
 
 ※ すでにプロジェクトが存在する場合はエラー（422）が表示されますが、チケットのみ追加されます。
